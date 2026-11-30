@@ -5,262 +5,344 @@
 #include <complex>
 #include <stdexcept>
 #include <vector>
+#include <limits>
 
-namespace experimental {
-
-namespace {
-
-constexpr double PI = 3.14159265358979323846;
-
-// Calculate the Hann window coefficient.
-double hannWindow(std::size_t index, std::size_t length)
+namespace experimental
 {
-    if (length <= 1) {
-        return 1.0;
-    }
 
-    return 0.5 * (
-        1.0 - std::cos(
-            2.0 * PI * static_cast<double>(index) /
-            static_cast<double>(length - 1)
-        )
-    );
-}
+    namespace
+    {
 
-// Calculate the number of samples required by a CQT kernel.
-std::size_t calculateKernelLength(
-    double frequency,
-    double sampleRate,
-    double qualityFactor
-)
-{
-    const double length =
-        qualityFactor * sampleRate / frequency;
+        constexpr double PI = 3.14159265358979323846;
 
-    return std::max<std::size_t>(
-        2,
-        static_cast<std::size_t>(std::ceil(length))
-    );
-}
+        // Calculate the Hann window coefficient.
+        double hannWindow(std::size_t index, std::size_t length)
+        {
+            if (length <= 1)
+            {
+                return 1.0;
+            }
 
-void validateInput(
-    const AudioBuffer& audio,
-    const CQTConfig& config
-)
-{
-    if (audio.sampleRate == 0) {
-        throw std::invalid_argument(
-            "CQT: sample rate cannot be zero."
-        );
-    }
+            return 0.5 * (1.0 - std::cos(
+                                    2.0 * PI * static_cast<double>(index) /
+                                    static_cast<double>(length - 1)));
+        }
 
-    if (audio.samples.empty()) {
-        throw std::invalid_argument(
-            "CQT: audio buffer is empty."
-        );
-    }
+        // Calculate the number of samples required by a CQT kernel.
+        std::size_t calculateKernelLength(
+            double frequency,
+            double sampleRate,
+            double qualityFactor)
+        {
+            const double length =
+                qualityFactor * sampleRate / frequency;
 
-    if (config.minFrequency <= 0.0f ||
-        config.maxFrequency <= config.minFrequency) {
-        throw std::invalid_argument(
-            "CQT: invalid frequency range."
-        );
-    }
+            return std::max<std::size_t>(
+                2,
+                static_cast<std::size_t>(std::ceil(length)));
+        }
 
-    if (config.binsPerOctave == 0) {
-        throw std::invalid_argument(
-            "CQT: binsPerOctave cannot be zero."
-        );
-    }
+        void validateInput(
+            const AudioBuffer &audio,
+            const CQTConfig &config)
+        {
+            if (audio.channels == 0)
+            {
+                throw std::invalid_argument(
+                    "CQT: audio channel count cannot be zero.");
+            }
 
-    if (config.hopSize == 0) {
-        throw std::invalid_argument(
-            "CQT: hopSize cannot be zero."
-        );
-    }
+            if (audio.frameCount == 0)
+            {
+                throw std::invalid_argument(
+                    "CQT: audio frame count cannot be zero.");
+            }
 
-    if (config.maxFrequency >=
-        static_cast<float>(audio.sampleRate) / 2.0f) {
-        throw std::invalid_argument(
-            "CQT: maxFrequency must be below Nyquist frequency."
-        );
-    }
+            if (audio.frameCount >
+                std::numeric_limits<std::size_t>::max() / audio.channels)
+            {
+                throw std::invalid_argument(
+                    "CQT: audio dimensions exceed supported size.");
+            }
 
-    if (!std::isfinite(config.minFrequency) ||
-        !std::isfinite(config.maxFrequency) ||
-        !std::isfinite(config.tuningCents)) {
-        throw std::invalid_argument(
-            "CQT: configuration contains a non-finite value."
-        );
-    }
-}
+            const std::size_t expectedSamples =
+                static_cast<std::size_t>(audio.frameCount) * audio.channels;
 
-} // anonymous namespace
+            if (audio.samples.size() != expectedSamples)
+            {
+                throw std::invalid_argument(
+                    "CQT: audio buffer dimensions are inconsistent.");
+            }
 
+            if (audio.sampleRate == 0)
+            {
+                throw std::invalid_argument(
+                    "CQT: sample rate cannot be zero.");
+            }
 
-CQTResult calculateCQT(
-    const AudioBuffer& audio,
-    const CQTConfig& config
-)
-{
-    validateInput(audio, config);
+            if (audio.samples.empty())
+            {
+                throw std::invalid_argument(
+                    "CQT: audio buffer is empty.");
+            }
 
-    const double sampleRate =
-        static_cast<double>(audio.sampleRate);
+            if (config.minFrequency <= 0.0f ||
+                config.maxFrequency <= config.minFrequency)
+            {
+                throw std::invalid_argument(
+                    "CQT: invalid frequency range.");
+            }
 
-    const double binsPerOctave =
-        static_cast<double>(config.binsPerOctave);
+            if (config.binsPerOctave == 0)
+            {
+                throw std::invalid_argument(
+                    "CQT: binsPerOctave cannot be zero.");
+            }
 
-    // Q = 1 / (2^(1/B) - 1)
-    const double qualityFactor =
-        1.0 / (std::pow(2.0, 1.0 / binsPerOctave) - 1.0);
+            if (config.hopSize == 0)
+            {
+                throw std::invalid_argument(
+                    "CQT: hopSize cannot be zero.");
+            }
 
-    // Apply tuning correction.
-    const double tuningRatio =
-        std::pow(2.0, static_cast<double>(config.tuningCents) / 1200.0);
+            if (config.maxFrequency >=
+                static_cast<float>(audio.sampleRate) / 2.0f)
+            {
+                throw std::invalid_argument(
+                    "CQT: maxFrequency must be below Nyquist frequency.");
+            }
 
-    const double minFrequency =
-        static_cast<double>(config.minFrequency) * tuningRatio;
+            if (!std::isfinite(config.minFrequency) ||
+                !std::isfinite(config.maxFrequency) ||
+                !std::isfinite(config.tuningCents))
+            {
+                throw std::invalid_argument(
+                    "CQT: configuration contains a non-finite value.");
+            }
+        }
 
-    const double maxFrequency =
-        static_cast<double>(config.maxFrequency);
+    } // anonymous namespace
 
-    if (minFrequency >= maxFrequency) {
-        throw std::invalid_argument(
-            "CQT: tuning correction exceeds the frequency range."
-        );
-    }
+    CQTResult calculateCQT(
+        const AudioBuffer &audio,
+        const CQTConfig &config)
+    {
+        validateInput(audio, config);
 
-    // Determine the number of logarithmically spaced bins.
-    const double binRange =
-        binsPerOctave * std::log2(maxFrequency / minFrequency);
+        const double sampleRate =
+            static_cast<double>(audio.sampleRate);
 
-    const std::size_t binCount =
-        static_cast<std::size_t>(std::floor(binRange)) + 1;
+        const double binsPerOctave =
+            static_cast<double>(config.binsPerOctave);
 
-    // Generate frequency and kernel-length information.
-    std::vector<double> frequencies(binCount);
-    std::vector<std::size_t> kernelLengths(binCount);
+        // Q = 1 / (2^(1/B) - 1)
+        const double qualityFactor =
+            1.0 / (std::pow(2.0, 1.0 / binsPerOctave) - 1.0);
 
-    for (std::size_t k = 0; k < binCount; ++k) {
-        const double frequency =
-            minFrequency *
-            std::pow(2.0, static_cast<double>(k) / binsPerOctave);
+        // Apply tuning correction.
+        const double tuningRatio =
+            std::pow(2.0, static_cast<double>(config.tuningCents) / 1200.0);
 
-        frequencies[k] = frequency;
+        const double minFrequency =
+            static_cast<double>(config.minFrequency) * tuningRatio;
 
-        kernelLengths[k] = calculateKernelLength(
-            frequency,
-            sampleRate,
-            qualityFactor
-        );
-    }
+        const double maxFrequency =
+            static_cast<double>(config.maxFrequency);
 
-    // Use centered frames with zero-padding at signal boundaries.
-    const std::size_t frameCount =
-        (audio.samples.size() + config.hopSize - 1) /
-        config.hopSize;
+        if (minFrequency >= maxFrequency)
+        {
+            throw std::invalid_argument(
+                "CQT: tuning correction exceeds the frequency range.");
+        }
 
-    CQTResult result;
+        // Determine the number of logarithmically spaced bins.
+        const double binRange =
+            binsPerOctave * std::log2(maxFrequency / minFrequency);
 
-    result.sampleRate = audio.sampleRate;
-    result.hopSize = config.hopSize;
-    result.binsPerOctave = config.binsPerOctave;
+        const std::size_t binCount =
+            static_cast<std::size_t>(std::floor(binRange)) + 1;
 
-    result.magnitude.assign(
-        binCount,
-        std::vector<float>(frameCount, 0.0f)
-    );
+        // Generate frequency and kernel-length information.
+        std::vector<double> frequencies(binCount);
+        std::vector<std::size_t> kernelLengths(binCount);
 
-    result.frequencies.reserve(binCount);
-    result.frameTimes.reserve(frameCount);
+        for (std::size_t k = 0; k < binCount; ++k)
+        {
+            const double frequency =
+                minFrequency *
+                std::pow(2.0, static_cast<double>(k) / binsPerOctave);
 
-    for (double frequency : frequencies) {
-        result.frequencies.push_back(
-            static_cast<float>(frequency)
-        );
-    }
+            frequencies[k] = frequency;
 
-    // Process each time frame.
-    for (std::size_t frame = 0; frame < frameCount; ++frame) {
+            kernelLengths[k] = calculateKernelLength(
+                frequency,
+                sampleRate,
+                qualityFactor);
+        }
 
-        const std::int64_t center =
-            static_cast<std::int64_t>(frame) *
-            static_cast<std::int64_t>(config.hopSize);
+        // Use centered frames with zero-padding at signal boundaries.
+        const std::size_t frameCount =
+            static_cast<std::size_t>(
+                1 + (audio.frameCount - 1) / config.hopSize);
 
-        result.frameTimes.push_back(
-            static_cast<double>(center) / sampleRate
-        );
+        CQTResult result;
 
-        // Process each frequency bin.
-        for (std::size_t bin = 0; bin < binCount; ++bin) {
+        result.sampleRate = audio.sampleRate;
+        result.hopSize = config.hopSize;
+        result.binsPerOctave = config.binsPerOctave;
 
-            const double frequency = frequencies[bin];
-            const std::size_t kernelLength = kernelLengths[bin];
+        result.magnitude.assign(
+            binCount,
+            std::vector<float>(frameCount, 0.0f));
 
-            const std::int64_t halfLength =
-                static_cast<std::int64_t>(kernelLength / 2);
+        result.frequencies.reserve(binCount);
+        result.frameTimes.reserve(frameCount);
 
-            std::complex<double> coefficient(0.0, 0.0);
+        for (double frequency : frequencies)
+        {
+            result.frequencies.push_back(
+                static_cast<float>(frequency));
+        }
 
-            double windowSum = 0.0;
+        // Process each time frame.
+        for (std::size_t frame = 0; frame < frameCount; ++frame)
+        {
 
-            // Evaluate the complex CQT kernel.
-            for (std::size_t n = 0; n < kernelLength; ++n) {
+            const std::int64_t center =
+                static_cast<std::int64_t>(frame) *
+                static_cast<std::int64_t>(config.hopSize);
 
-                const double window =
-                    hannWindow(n, kernelLength);
+            result.frameTimes.push_back(
+                static_cast<double>(center) / sampleRate);
 
-                const std::int64_t offset =
-                    static_cast<std::int64_t>(n) - halfLength;
+            // Process each frequency bin.
+            for (std::size_t bin = 0; bin < binCount; ++bin)
+            {
 
-                const std::int64_t sampleIndex =
-                    center + offset;
+                const double frequency = frequencies[bin];
+                const std::size_t kernelLength = kernelLengths[bin];
 
-                double sample = 0.0;
+                const std::int64_t halfLength =
+                    static_cast<std::int64_t>(kernelLength / 2);
 
-                // Zero-padding outside the audio signal.
-                if (sampleIndex >= 0 &&
-                    sampleIndex <
-                    static_cast<std::int64_t>(audio.samples.size())) {
+                // std::complex<double> coefficient(0.0, 0.0);
 
-                    sample = static_cast<double>(
-                        audio.samples[
-                            static_cast<std::size_t>(sampleIndex)
-                        ]
-                    );
+                double totalMagnitude = 0.0;
+
+                // Process each channel independently.
+                for (uint32_t channel = 0;
+                     channel < audio.channels;
+                     ++channel)
+                {
+                    std::complex<double> coefficient(0.0, 0.0);
+                    double windowSum = 0.0;
+
+                    for (std::size_t n = 0; n < kernelLength; ++n)
+                    {
+                        const double window =
+                            hannWindow(n, kernelLength);
+
+                        const std::int64_t offset =
+                            static_cast<std::int64_t>(n) - halfLength;
+
+                        const std::int64_t sampleIndex =
+                            center + offset;
+
+                        double sample = 0.0;
+
+                        if (sampleIndex >= 0 &&
+                            static_cast<uint64_t>(sampleIndex) < audio.frameCount)
+                        {
+                            const std::size_t index =
+                                static_cast<std::size_t>(sampleIndex) *
+                                    audio.channels +
+                                channel;
+
+                            sample = audio.samples[index];
+                        }
+
+                        const double phase =
+                            -2.0 * PI * frequency *
+                            static_cast<double>(offset) / sampleRate;
+
+                        const std::complex<double> kernel(
+                            std::cos(phase),
+                            std::sin(phase));
+
+                        coefficient += sample * window * kernel;
+                        windowSum += window;
+                    }
+
+                    if (windowSum > 0.0)
+                    {
+                        totalMagnitude +=
+                            2.0 * std::abs(coefficient) / windowSum;
+                    }
                 }
 
-                const double phase =
-                    -2.0 * PI * frequency *
-                    static_cast<double>(offset) / sampleRate;
+                const double magnitude =
+                    totalMagnitude / audio.channels;
 
-                const std::complex<double> kernel(
-                    std::cos(phase),
-                    std::sin(phase)
-                );
+                result.magnitude[bin][frame] =
+                    static_cast<float>(magnitude);
 
-                coefficient += sample * window * kernel;
+                // double windowSum = 0.0;
 
-                windowSum += window;
+                // // Evaluate the complex CQT kernel.
+                // for (std::size_t n = 0; n < kernelLength; ++n)
+                // {
+
+                //     const double window =
+                //         hannWindow(n, kernelLength);
+
+                //     const std::int64_t offset =
+                //         static_cast<std::int64_t>(n) - halfLength;
+
+                //     const std::int64_t sampleIndex =
+                //         center + offset;
+
+                //     double sample = 0.0;
+
+                //     // Zero-padding outside the audio signal.
+                //     if (sampleIndex >= 0 &&
+                //         sampleIndex <
+                //             static_cast<std::int64_t>(audio.samples.size()))
+                //     {
+
+                //         sample = static_cast<double>(
+                //             audio.samples[static_cast<std::size_t>(sampleIndex)]);
+                //     }
+
+                //     const double phase =
+                //         -2.0 * PI * frequency *
+                //         static_cast<double>(offset) / sampleRate;
+
+                //     const std::complex<double> kernel(
+                //         std::cos(phase),
+                //         std::sin(phase));
+
+                //     coefficient += sample * window * kernel;
+
+                //     windowSum += window;
+                // }
+
+                // // Normalize the magnitude.
+                // // Factor 2 compensates for the negative-frequency
+                // // component of a real-valued sinusoidal signal.
+                // double magnitude = 0.0;
+
+                // if (windowSum > 0.0)
+                // {
+                //     magnitude =
+                //         2.0 * std::abs(coefficient) / windowSum;
+                // }
+
+                // result.magnitude[bin][frame] =
+                //     static_cast<float>(magnitude);
             }
-
-            // Normalize the magnitude.
-            // Factor 2 compensates for the negative-frequency
-            // component of a real-valued sinusoidal signal.
-            double magnitude = 0.0;
-
-            if (windowSum > 0.0) {
-                magnitude =
-                    2.0 * std::abs(coefficient) / windowSum;
-            }
-
-            result.magnitude[bin][frame] =
-                static_cast<float>(magnitude);
         }
+
+        return result;
     }
 
-    return result;
-}
-
-} // namespace chordec::experimental
+} // namespace experimental
