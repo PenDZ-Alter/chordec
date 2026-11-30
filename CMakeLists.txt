@@ -30,14 +30,13 @@ configure_file(
     "${CMAKE_CURRENT_BINARY_DIR}/generated/version.h"
 )
 
-if (BUILD_EXPERIMENTAL AND NOT BUILD_MAIN)
-    message(FATAL_ERROR "If you want to use experimental, you need to build main too!")
-endif()
-
 if(NOT BUILD_MAIN AND NOT BUILD_TEST)
     message(FATAL_ERROR "Must build either main or tests.")
 endif()
 
+# if (BUILD_EXPERIMENTAL AND NOT BUILD_MAIN)
+#     message(FATAL_ERROR "If you want to use experimental, you need to build main too!")
+# endif()
 
 # ==========================================
 # Static build definition
@@ -161,6 +160,15 @@ chordec_configure_api(chordec_core)
 # ==========================================
 
 if(BUILD_EXPERIMENTAL)
+    add_library(chordec_exp_parser
+        src/experimental/parser_exp.cpp
+    )
+
+    target_include_directories(chordec_exp_parser PUBLIC
+        includes/experimental
+        libs
+        libs/parser
+    )
 
     add_library(chordec_exp_chroma
         src/experimental/chroma.cpp
@@ -224,13 +232,13 @@ if(BUILD_EXPERIMENTAL)
         chordec_exp_pipeline
     )
 
+    chordec_configure_api(chordec_exp_parser)
     chordec_configure_api(chordec_exp_chroma)
     chordec_configure_api(chordec_exp_pipeline)
     chordec_configure_api(chordec_exp_cqt)
     chordec_configure_api(chordec_exp_harmonic)
     chordec_configure_api(chordec_exp_nnls)
     chordec_configure_api(chordec_exp_spectral)
-
 endif()
 
 # ==========================================
@@ -265,6 +273,13 @@ if(BUILD_TEST)
             chordec_export
             chordec_pipeline
             chordec_cli
+            chordec_exp_parser
+            chordec_exp_chroma
+            chordec_exp_pipeline
+            chordec_exp_cqt
+            chordec_exp_harmonic
+            chordec_exp_nnls
+            chordec_exp_spectral
         )
 
         target_compile_definitions(${TEST_NAME} PRIVATE
@@ -279,6 +294,7 @@ if(BUILD_TEST)
     endfunction()
 
     add_audio_test(test_parser test/parser.cpp)
+    add_audio_test(test_parser_exp test/parser_exp.cpp)
     add_audio_test(test_unsmooth test/unsmooth.cpp)
     add_audio_test(test_smooth test/smooth.cpp)
     add_audio_test(test_chroma test/chroma.cpp)

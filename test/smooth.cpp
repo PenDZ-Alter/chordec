@@ -2,7 +2,7 @@
 
 #include "parser.h"
 #include "chord.h"
-#include "ca_math.h"
+#include "fft.h"
 #include "params.h"
 
 int main(int argc, char* argv[]) 
