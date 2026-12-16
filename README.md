@@ -8,12 +8,6 @@ A program to detect any chords on music
 
 ## Build Information
 
-- Using make : 
-
-```bash
-make test
-```
-
 - Using cmake : 
 
     - For testing
@@ -21,6 +15,7 @@ make test
     mkdir build && cd build
     cmake .. -DBUILD_TESTS=ON
     cmake --build .
+    ctest # Running tests
     ```
 
     - For main
@@ -36,3 +31,11 @@ make test
     cmake .. -DBUILD_SHARED_LIBS=ON -DBUILD_MAIN=ON
     cmake --build .
     ```
+
+    - Using experimental
+    ```bash
+    mkdir build
+    cmake . -B build -DBUILD_EXPERIMENTAL=ON -DBUILD_MAIN=ON
+    cmake --build build
+    ```
+    Experimental still needs main or test version!
