@@ -1,6 +1,6 @@
 #include "fft.h"
 
-void fft(std::vector<Complex>& x) 
+void fft(std::vector<Complex>& x)
 {
     size_t N = x.size();
     if (N <= 1) return;
@@ -21,7 +21,7 @@ void fft(std::vector<Complex>& x)
     }
 }
 
-double calculateCosineSimilarity(const std::vector<double>& chroma, const std::vector<double>& templateProfile) 
+double calculateCosineSimilarity(const std::vector<double>& chroma, const std::vector<double>& templateProfile)
 {
     double dotProduct = 0.0;
     double normChroma = 0.0;

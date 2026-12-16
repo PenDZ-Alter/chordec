@@ -299,5 +299,6 @@ if(BUILD_TEST)
     add_audio_test(test_smooth test/smooth.cpp)
     add_audio_test(test_chroma test/chroma.cpp)
     add_audio_test(test_weighted_7th test/weighted_7th.cpp)
+    add_audio_test(test_cqt test/cqt.cpp)
 
 endif()

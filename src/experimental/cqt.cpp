@@ -59,6 +59,14 @@ namespace experimental
             }
 
             if (audio.frameCount >
+                static_cast<uint64_t>(
+                    std::numeric_limits<int64_t>::max()))
+            {
+                throw std::invalid_argument(
+                    "CQT: audio frame count exceeds supported index range.");
+            }
+
+            if (audio.frameCount >
                 std::numeric_limits<std::size_t>::max() / audio.channels)
             {
                 throw std::invalid_argument(
