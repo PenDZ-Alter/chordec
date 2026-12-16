@@ -71,7 +71,7 @@ add_library(chordec_parser src/parser.cpp)
 target_include_directories(chordec_parser PUBLIC
     includes
     libs
-    libs/parser
+    libs/dr_libs
 )
 
 add_library(chordec_gen src/chord.cpp)
@@ -131,7 +131,7 @@ add_library(chordec_core src/core.cpp)
 target_include_directories(chordec_core PUBLIC
     includes
     libs
-    libs/parser
+    libs/dr_libs
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
 )
 
@@ -167,7 +167,7 @@ if(BUILD_EXPERIMENTAL)
     target_include_directories(chordec_exp_parser PUBLIC
         includes/experimental
         libs
-        libs/parser
+        libs/dr_libs
     )
 
     add_library(chordec_exp_chroma
