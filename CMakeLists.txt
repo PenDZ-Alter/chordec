@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(Chordec VERSION 0.3.3 LANGUAGES C CXX)
 
-set(PROJECT_VERSION_REVISE "r1")
+set(PROJECT_VERSION_REVISE "r2")
 
 if(PROJECT_VERSION_REVISE STREQUAL "")
     set(PROJECT_FULL_VERSION "${PROJECT_VERSION}")
@@ -300,5 +300,6 @@ if(BUILD_TEST)
     add_audio_test(test_chroma test/chroma.cpp)
     add_audio_test(test_weighted_7th test/weighted_7th.cpp)
     add_audio_test(test_cqt test/cqt.cpp)
+    add_audio_test(test_cqt_whitening test/cqt_whitening.cpp)
 
 endif()
