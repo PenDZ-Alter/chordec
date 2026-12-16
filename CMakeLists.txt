@@ -273,14 +273,19 @@ if(BUILD_TEST)
             chordec_export
             chordec_pipeline
             chordec_cli
-            chordec_exp_parser
-            chordec_exp_chroma
-            chordec_exp_pipeline
-            chordec_exp_cqt
-            chordec_exp_harmonic
-            chordec_exp_nnls
-            chordec_exp_spectral
         )
+
+        if (BUILD_EXPERIMENTAL)
+            target_link_libraries(${TEST_NAME} PRIVATE
+                chordec_exp_parser
+                chordec_exp_chroma
+                chordec_exp_pipeline
+                chordec_exp_cqt
+                chordec_exp_harmonic
+                chordec_exp_nnls
+                chordec_exp_spectral
+            )
+        endif()
 
         target_compile_definitions(${TEST_NAME} PRIVATE
             SAMPLE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
@@ -299,8 +304,10 @@ if(BUILD_TEST)
     add_audio_test(test_smooth test/smooth.cpp)
     add_audio_test(test_chroma test/chroma.cpp)
     add_audio_test(test_weighted_7th test/weighted_7th.cpp)
-    add_audio_test(test_cqt test/cqt.cpp)
-    add_audio_test(test_cqt_whitening test/cqt_whitening.cpp)
-    add_audio_test(test_harmonic test/harmonic.cpp)
+    if (BUILD_EXPERIMENTAL)
+        add_audio_test(test_cqt test/cqt.cpp)
+        add_audio_test(test_cqt_whitening test/cqt_whitening.cpp)
+        add_audio_test(test_harmonic test/harmonic.cpp)
+    endif()
 
 endif()
