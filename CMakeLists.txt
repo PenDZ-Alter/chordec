@@ -308,6 +308,8 @@ if(BUILD_TEST)
         add_audio_test(test_cqt test/cqt.cpp)
         add_audio_test(test_cqt_whitening test/cqt_whitening.cpp)
         add_audio_test(test_harmonic test/harmonic.cpp)
+        add_audio_test(test_nnls test/nnls.cpp)
+        add_audio_test(test_nnls_conv test/nnls_conv.cpp)
     endif()
 
 endif()
