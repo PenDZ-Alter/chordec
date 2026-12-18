@@ -310,6 +310,7 @@ if(BUILD_TEST)
         add_audio_test(test_harmonic test/harmonic.cpp)
         add_audio_test(test_nnls test/nnls.cpp)
         add_audio_test(test_nnls_conv test/nnls_conv.cpp)
+        add_audio_test(test_chroma_exp test/chroma_exp.cpp)
     endif()
 
 endif()
