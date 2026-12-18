@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(Chordec VERSION 0.3.3 LANGUAGES C CXX)
 
-set(PROJECT_VERSION_REVISE "r4")
+set(PROJECT_VERSION_REVISE "r5")
 
 if(PROJECT_VERSION_REVISE STREQUAL "")
     set(PROJECT_FULL_VERSION "${PROJECT_VERSION}")
@@ -224,6 +224,15 @@ if(BUILD_EXPERIMENTAL)
         libs
     )
 
+    add_library(chordec_exp_chord_class
+        src/experimental/chord_class.cpp
+    )
+
+    target_include_directories(chordec_exp_chord_class PUBLIC
+        includes/experimental
+        libs
+    )
+
 endif()
 
 if(BUILD_EXPERIMENTAL)
@@ -239,6 +248,7 @@ if(BUILD_EXPERIMENTAL)
     chordec_configure_api(chordec_exp_harmonic)
     chordec_configure_api(chordec_exp_nnls)
     chordec_configure_api(chordec_exp_spectral)
+    chordec_configure_api(chordec_exp_chord_class)
 endif()
 
 # ==========================================
@@ -284,6 +294,7 @@ if(BUILD_TEST)
                 chordec_exp_harmonic
                 chordec_exp_nnls
                 chordec_exp_spectral
+                chordec_exp_chord_class
             )
         endif()
 
@@ -311,6 +322,7 @@ if(BUILD_TEST)
         add_audio_test(test_nnls test/experimental/nnls.cpp)
         add_audio_test(test_nnls_conv test/experimental/nnls_conv.cpp)
         add_audio_test(test_chroma_exp test/experimental/chroma.cpp)
+        add_audio_test(test_chord_class test/experimental/chord_class.cpp)
     endif()
 
 endif()
