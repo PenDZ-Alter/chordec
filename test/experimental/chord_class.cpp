@@ -104,6 +104,70 @@ void testSilentFrame()
     std::cout << "[PASS] Silent frame\n";
 }
 
+void additionalTest()
+{
+    ChromaResult input = makeChroma({
+        {0, 0.8f}, // C
+        {4, 0.8f}, // E
+        {7, 0.8f}, // G
+        {9, 0.62f}, // A
+        {11, 0.55f} // B
+    });
+
+    ChordClassificationConfig config;
+
+    ChordClassificationResult result =
+        classifyChords(input, config);
+
+    assert(result.frames.size() == 1);
+    assert(result.frames[0].chordName == "C");
+    // assert(result.frames[0].confidence > 0.80f);
+
+    std::cout << "[PASS] Additional notes test\n";
+}
+
+void noiseActivationTest()
+{
+    ChromaResult input = makeChroma({
+        {0, 0.8f}, // C
+        {4, 0.8f}, // E
+        {7, 0.8f}, // G
+        {8, 0.4f}, // G#
+        {9, 0.12f}, // A
+        {11, 0.25f} // B
+    });
+
+    ChordClassificationConfig config;
+
+    ChordClassificationResult result =
+        classifyChords(input, config);
+
+    assert(result.frames.size() == 1);
+    assert(result.frames[0].chordName == "C");
+    // assert(result.frames[0].confidence > 0.80f);
+
+    std::cout << "[PASS] Noise activation test\n";
+}
+
+void missingNotesTest()
+{
+    ChromaResult input = makeChroma({
+        {0, 0.8f}, // C
+        {7, 0.8f}, // G
+    });
+
+    ChordClassificationConfig config;
+
+    ChordClassificationResult result =
+        classifyChords(input, config);
+
+    assert(result.frames.size() == 1);
+    assert(result.frames[0].chordName == "C");
+    // assert(result.frames[0].confidence > 0.80f);
+
+    std::cout << "[PASS] Missing notes test\n";
+}
+
 // Test 5: Timestamp preservation.
 void testTimestamp()
 {
@@ -133,6 +197,9 @@ int main()
     testAMinor();
     testSingleNote();
     testSilentFrame();
+    additionalTest();
+    missingNotesTest();
+    noiseActivationTest();
     testTimestamp();
 
     std::cout << "\nAll tests passed!\n";
