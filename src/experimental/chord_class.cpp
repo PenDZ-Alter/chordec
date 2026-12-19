@@ -1,5 +1,6 @@
 #include "chord_class.h"
 
+#include <iostream>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -8,94 +9,124 @@
 
 namespace experimental
 {
+    // ChordCandidate findBestChord(
+    //     const std::array<float, PITCH_CLASS_COUNT> &chroma)
+    // {
+    //     double chromaNormSquared = 0.0;
 
-    namespace
+    //     for (float value : chroma)
+    //         chromaNormSquared += static_cast<double>(value) * value;
+
+    //     if (chromaNormSquared <= 0.0)
+    //         return {};
+
+    //     const double chromaNorm = std::sqrt(chromaNormSquared);
+
+    //     ChordCandidate bestCandidate;
+
+    //     for (std::size_t root = 0; root < PITCH_CLASS_COUNT; ++root)
+    //     {
+    //         for (const auto &chordTemplate : CHORD_TEMPLATES)
+    //         {
+    //             double dotProduct = 0.0;
+    //             double templateNormSquared = 0.0;
+
+    //             for (int interval : chordTemplate.intervals)
+    //             {
+    //                 const std::size_t pitch =
+    //                     (root + interval) % PITCH_CLASS_COUNT;
+
+    //                 dotProduct += chroma[pitch];
+    //                 templateNormSquared += 1.0;
+    //             }
+
+    //             const double templateNorm =
+    //                 std::sqrt(templateNormSquared);
+
+    //             const double similarity =
+    //                 dotProduct / (chromaNorm * templateNorm);
+
+    //             const float confidence =
+    //                 static_cast<float>(similarity);
+
+    //             if (confidence > bestCandidate.confidence)
+    //             {
+    //                 bestCandidate.name =
+    //                     std::string(NOTE_NAMES[root]) +
+    //                     chordTemplate.suffix;
+
+    //                 bestCandidate.confidence = confidence;
+    //             }
+    //         }
+    //     }
+
+    //     return bestCandidate;
+    // }
+
+    ChordRanking findBestChord(
+        const std::array<float, PITCH_CLASS_COUNT> &chroma)
     {
+        double chromaNormSquared = 0.0;
 
-        constexpr std::size_t PITCH_CLASS_COUNT = 12;
+        for (float value : chroma)
+            chromaNormSquared += static_cast<double>(value) * value;
 
-        constexpr std::array<const char *, PITCH_CLASS_COUNT> NOTE_NAMES = {
-            "C", "C#", "D", "D#", "E", "F",
-            "F#", "G", "G#", "A", "A#", "B"};
+        if (chromaNormSquared <= 0.0)
+            return {};
 
-        struct ChordTemplate
+        const double chromaNorm = std::sqrt(chromaNormSquared);
+
+        ChordRanking ranking;
+
+        for (std::size_t root = 0; root < PITCH_CLASS_COUNT; ++root)
         {
-            const char *suffix;
-            std::array<int, 3> intervals;
-        };
-
-        // Triad templates.
-        // Intervals are measured in semitones from the root.
-        constexpr std::array<ChordTemplate, 6> CHORD_TEMPLATES = {{
-            {"", {0, 4, 7}},     // Major
-            {"m", {0, 3, 7}},    // Minor
-            {"dim", {0, 3, 6}},  // Diminished
-            {"aug", {0, 4, 8}},  // Augmented
-            {"sus2", {0, 2, 7}}, // Suspended 2
-            {"sus4", {0, 5, 7}}  // Suspended 4
-        }};
-
-        struct Candidate
-        {
-            std::string name;
-            float confidence = 0.0f;
-        };
-
-        Candidate findBestChord(
-            const std::array<float, PITCH_CLASS_COUNT> &chroma)
-        {
-            double chromaNormSquared = 0.0;
-
-            for (float value : chroma)
-                chromaNormSquared += static_cast<double>(value) * value;
-
-            if (chromaNormSquared <= 0.0)
-                return {};
-
-            const double chromaNorm = std::sqrt(chromaNormSquared);
-
-            Candidate bestCandidate;
-
-            for (std::size_t root = 0; root < PITCH_CLASS_COUNT; ++root)
+            for (const auto &chordTemplate : CHORD_TEMPLATES)
             {
-                for (const auto &chordTemplate : CHORD_TEMPLATES)
+                double dotProduct = 0.0;
+                double templateNormSquared = 0.0;
+
+                for (int interval : chordTemplate.intervals)
                 {
-                    double dotProduct = 0.0;
-                    double templateNormSquared = 0.0;
+                    const std::size_t pitch =
+                        (root + interval) % PITCH_CLASS_COUNT;
 
-                    for (int interval : chordTemplate.intervals)
-                    {
-                        const std::size_t pitch =
-                            (root + interval) % PITCH_CLASS_COUNT;
+                    dotProduct += chroma[pitch];
+                    templateNormSquared += 1.0;
+                }
 
-                        dotProduct += chroma[pitch];
-                        templateNormSquared += 1.0;
-                    }
+                const double templateNorm =
+                    std::sqrt(templateNormSquared);
 
-                    const double templateNorm =
-                        std::sqrt(templateNormSquared);
+                const double similarity =
+                    dotProduct / (chromaNorm * templateNorm);
 
-                    const double similarity =
-                        dotProduct / (chromaNorm * templateNorm);
+                const float confidence =
+                    static_cast<float>(similarity);
 
-                    const float confidence =
-                        static_cast<float>(similarity);
+                ChordCandidate candidate;
 
-                    if (confidence > bestCandidate.confidence)
-                    {
-                        bestCandidate.name =
-                            std::string(NOTE_NAMES[root]) +
-                            chordTemplate.suffix;
+                candidate.name =
+                    std::string(NOTE_NAMES[root]) +
+                    chordTemplate.suffix;
 
-                        bestCandidate.confidence = confidence;
-                    }
+                candidate.confidence = confidence;
+
+                // Kandidat terbaik baru ditemukan.
+                if (confidence > ranking.best.confidence)
+                {
+                    ranking.second = ranking.best;
+                    ranking.best = candidate;
+                }
+                // Kandidat terbaik kedua.
+                else if (confidence > ranking.second.confidence)
+                {
+                    ranking.second = candidate;
                 }
             }
-
-            return bestCandidate;
         }
 
-    } // namespace
+        return ranking;
+    }
 
     ChordClassificationResult classifyChords(
         const ChromaResult &input,
@@ -133,6 +164,14 @@ namespace experimental
         {
             throw std::invalid_argument(
                 "minimumEnergy must be finite and non-negative.");
+        }
+
+        if (!std::isfinite(config.minimumConfidenceDifference) ||
+            config.minimumConfidenceDifference < 0.0f ||
+            config.minimumConfidenceDifference > 1.0f)
+        {
+            throw std::invalid_argument(
+                "minimumConfidenceDifference must be between 0 and 1.");
         }
 
         const std::size_t frameCount = input.frameTimes.size();
@@ -222,13 +261,35 @@ namespace experimental
                 continue;
             }
 
-            // Find the best matching chord template.
-            const Candidate best = findBestChord(frameChroma);
+            // Find the best matching chord templates.
+            const ChordRanking rank = findBestChord(frameChroma);
 
-            if (!best.name.empty() && best.confidence >= config.minimumConfidence)
+            std::cout << "Best: "
+                      << rank.best.name
+                      << " (" << rank.best.confidence << ")\n";
+
+            std::cout << "Second: "
+                      << rank.second.name
+                      << " (" << rank.second.confidence << ")\n";
+
+            std::cout << "Difference: "
+                      << rank.best.confidence - rank.second.confidence
+                      << "\n";
+
+            // Preserve candidate information for analysis.
+            result.bestCandidate = rank.best;
+            result.secondCandidate = rank.second;
+
+            result.confidenceDifference =
+                rank.best.confidence - rank.second.confidence;
+
+            // Check classification confidence and ambiguity.
+            if (!rank.best.name.empty() &&
+                rank.best.confidence >= config.minimumConfidence &&
+                result.confidenceDifference >= config.minimumConfidenceDifference)
             {
-                result.chordName = best.name;
-                result.confidence = best.confidence;
+                result.chordName = rank.best.name;
+                result.confidence = rank.best.confidence;
             }
 
             output.frames.push_back(std::move(result));
